@@ -246,6 +246,7 @@
 
     <script>
         const tg = window.Telegram.WebApp;
+        tg.ready();
         tg.expand();
 
         let profiles = JSON.parse(localStorage.getItem('antidate_profiles')) || [
@@ -290,16 +291,16 @@
             `;
         }
 
-        function handleSwipe(action) {
+        window.handleSwipe = function(action) {
             tg.HapticFeedback.impactOccurred('medium');
             if(action === 'like') {
-                tg.showAlert('❤️ Лайк отправлен!');
+                try { tg.showAlert('❤️ Лайк отправлен!'); } catch(e) { alert('❤️ Лайк отправлен!'); }
             }
             currentIndex++;
             renderCards();
         }
 
-        function switchTab(tab) {
+        window.switchTab = function(tab) {
             document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
             document.getElementById('nav-' + tab).classList.add('active');
             
@@ -319,7 +320,7 @@
             }
         }
 
-        function renderProfileScreen() {
+        window.renderProfileScreen = function() {
             const container = document.getElementById('screen-container');
             if (!myProfile) {
                 container.innerHTML = `
@@ -363,7 +364,7 @@
             }
         }
 
-        function previewFile(event) {
+        window.previewFile = function(event) {
             const file = event.target.files[0];
             if (file) {
                 const reader = new FileReader();
@@ -374,7 +375,7 @@
             }
         }
 
-        function saveMyProfile() {
+        window.saveMyProfile = function() {
             let name = document.getElementById('f-name').value;
             let age = document.getElementById('f-age').value;
             let city = document.getElementById('f-city').value;
@@ -382,7 +383,7 @@
             let photo = tempPhotoBase64 || "https://images.unsplash.com/photo-1534528741775-53994a69daeb";
 
             if (!name || !age || !city) {
-                tg.showAlert('Заполни основные поля!');
+                try { tg.showAlert('Заполни основные поля!'); } catch(e) { alert('Заполни основные поля!'); }
                 return;
             }
 
@@ -392,15 +393,15 @@
             profiles.unshift(myProfile);
             localStorage.setItem('antidate_profiles', JSON.stringify(profiles));
 
-            tg.showAlert('✨ Анкета успешно создана!');
+            try { tg.showAlert('✨ Анкета успешно создана!'); } catch(e) { alert('✨ Анкета успешно создана!'); }
             renderProfileScreen();
         }
 
-        function deleteMyProfile() {
+        window.deleteMyProfile = function() {
             myProfile = null;
             tempPhotoBase64 = "";
             localStorage.removeItem('antidate_my_profile');
-            tg.showAlert('🗑 Анкета удалена');
+            try { tg.showAlert('🗑 Анкета удалена'); } catch(e) { alert('🗑 Анкета удалена'); }
             renderProfileScreen();
         }
 
