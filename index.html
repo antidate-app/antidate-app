@@ -65,7 +65,7 @@
             width: 100%;
             max-width: 420px;
             margin: 0 auto;
-            overflow: hidden;
+            overflow-y: auto;
         }
         .card {
             background: var(--surface-color);
@@ -156,6 +156,30 @@
             color: white;
             box-shadow: 0 6px 20px var(--accent-glow);
         }
+        .form-group {
+            width: 100%;
+            margin-bottom: 12px;
+            text-align: left;
+        }
+        .form-group label {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-bottom: 4px;
+            display: block;
+        }
+        .form-input {
+            width: 100%;
+            padding: 12px 16px;
+            background: var(--surface-color);
+            border: 1px solid var(--surface-border);
+            border-radius: 12px;
+            color: var(--text-main);
+            font-size: 15px;
+            outline: none;
+        }
+        .form-input:focus {
+            border-color: var(--accent);
+        }
         .nav-bar {
             display: flex;
             background: var(--surface-color);
@@ -182,6 +206,16 @@
             font-size: 18px;
             margin-bottom: 2px;
         }
+        .screen-content {
+            text-align: center;
+            color: var(--text-secondary);
+            padding: 20px;
+            width: 100%;
+        }
+        .screen-content h2 {
+            color: var(--accent);
+            margin-bottom: 12px;
+        }
     </style>
 </head>
 <body>
@@ -192,22 +226,7 @@
     </header>
 
     <div class="main-container" id="screen-container">
-        <div class="card" id="profile-card">
-            <img id="p-photo" src="https://images.unsplash.com/photo-1494790108377-be9c29b29330" alt="Фото">
-            <div class="card-gradient"></div>
-            <div class="card-content">
-                <div class="card-title">
-                    <span id="p-name">Алина</span>, <span id="p-age">21</span>
-                    <span class="card-city" id="p-city">Москва</span>
-                </div>
-                <div class="card-bio" id="p-bio">Ищу с кем погулять по ночному городу и послушать пост-панк 🖤☕</div>
-            </div>
-        </div>
-
-        <div class="controls">
-            <button class="ctrl-btn btn-dislike" onclick="handleSwipe('dislike')">✕ Пропустить</button>
-            <button class="ctrl-btn btn-match" onclick="handleSwipe('like')">❤️ Лайк</button>
-        </div>
+        <!-- Динамический контент -->
     </div>
 
     <nav class="nav-bar">
@@ -229,21 +248,23 @@
         const tg = window.Telegram.WebApp;
         tg.expand();
 
-        const profiles = [
+        let profiles = JSON.parse(localStorage.getItem('antidate_profiles')) || [
             {name: "Алина", age: 21, city: "Москва", bio: "Ищу с кем погулять по ночному городу и послушать пост-панк 🖤☕", photo: "https://images.unsplash.com/photo-1494790108377-be9c29b29330"},
             {name: "Максим", age: 24, city: "Санкт-Петербург", bio: "Пишу код под кофе, играю на гитаре, ищу адекватных людей 🎸⚡️", photo: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d"},
             {name: "София", age: 22, city: "Казань", bio: "Эстетика андеграунда, искусство и ночные разговоры ✨", photo: "https://images.unsplash.com/photo-1517841905240-472988babdf9"}
         ];
 
+        let myProfile = JSON.parse(localStorage.getItem('antidate_my_profile')) || null;
         let currentIndex = 0;
+        let tempPhotoBase64 = "";
 
-        function renderProfile() {
+        function renderCards() {
             const container = document.getElementById('screen-container');
             if (currentIndex >= profiles.length) {
                 container.innerHTML = `
-                    <div style="text-align:center; padding: 20px;">
-                        <h2 style="color: var(--accent); margin-bottom: 8px;">Анкеты закончились!</h2>
-                        <p style="color: var(--text-secondary); font-size: 14px;">Возвращайся позже, новые люди появляются ежедневно 🥀</p>
+                    <div class="screen-content">
+                        <h2>Анкеты закончились!</h2>
+                        <p>Создай свою анкету во вкладке «Профиль», чтобы другие тоже могли тебя увидеть 🥀</p>
                     </div>
                 `;
                 return;
@@ -271,28 +292,123 @@
 
         function handleSwipe(action) {
             tg.HapticFeedback.impactOccurred('medium');
+            if(action === 'like') {
+                tg.showAlert('❤️ Лайк отправлен!');
+            }
             currentIndex++;
-            renderProfile();
+            renderCards();
         }
 
-5        function switchTab(tab) {
+        function switchTab(tab) {
             document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
             document.getElementById('nav-' + tab).classList.add('active');
             
             const container = document.getElementById('screen-container');
             if(tab === 'cards') {
                 currentIndex = 0;
-                renderProfile();
+                renderCards();
             } else if(tab === 'matches') {
-                container.innerHTML = `<div style="text-align:center; color: var(--text-secondary); padding: 40px;">💌 Здесь будут твои взаимные мэтчи и чаты.</div>`;
+                container.innerHTML = `
+                    <div class="screen-content">
+                        <h2>Взаимные мэтчи</h2>
+                        <p>Здесь будут появляться те, с кем у вас взаимная симпатия 💌</p>
+                    </div>
+                `;
             } else if(tab === 'profile') {
-                container.innerHTML = `<div style="text-align:center; color: var(--text-secondary); padding: 40px;">👤 Твоя анкета и настройки вайба.</div>`;
+                renderProfileScreen();
             }
+        }
+
+        function renderProfileScreen() {
+            const container = document.getElementById('screen-container');
+            if (!myProfile) {
+                container.innerHTML = `
+                    <div class="screen-content" style="text-align:left;">
+                        <h2>Создание анкеты</h2>
+                        <div class="form-group" style="margin-top: 14px;">
+                            <label>Имя</label>
+                            <input type="text" id="f-name" class="form-input" placeholder="Твое имя">
+                        </div>
+                        <div class="form-group">
+                            <label>Возраст</label>
+                            <input type="number" id="f-age" class="form-input" placeholder="Сколько лет">
+                        </div>
+                        <div class="form-group">
+                            <label>Город</label>
+                            <input type="text" id="f-city" class="form-input" placeholder="Город">
+                        </div>
+                        <div class="form-group">
+                            <label>О себе / вайб</label>
+                            <input type="text" id="f-bio" class="form-input" placeholder="Пара слов о тебе">
+                        </div>
+                        <div class="form-group">
+                            <label>Загрузить фото из галереи</label>
+                            <input type="file" id="f-file" class="form-input" accept="image/*" onchange="previewFile(event)" style="padding: 8px;">
+                        </div>
+                        <button class="ctrl-btn btn-match" style="width:100%; margin-top:10px;" onclick="saveMyProfile()">Сохранить анкету</button>
+                    </div>
+                `;
+            } else {
+                container.innerHTML = `
+                    <div class="screen-content">
+                        <h2>Твоя анкета</h2>
+                        <div style="background:var(--surface-color); border:1px solid var(--surface-border); border-radius:16px; padding:16px; margin: 16px 0; text-align:left;">
+                            <img src="${myProfile.photo}" style="width:100%; height:200px; object-fit:cover; border-radius:10px; margin-bottom:10px;">
+                            <p><b>${myProfile.name}, ${myProfile.age}</b>, г. ${myProfile.city}</p>
+                            <p style="color:var(--text-secondary); margin-top:6px; font-size:14px;">${myProfile.bio}</p>
+                        </div>
+                        <button class="ctrl-btn btn-dislike" style="width:100%;" onclick="deleteMyProfile()">Удалить анкету</button>
+                    </div>
+                `;
+            }
+        }
+
+        function previewFile(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onloadend = function() {
+                    tempPhotoBase64 = reader.result;
+                }
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function saveMyProfile() {
+            let name = document.getElementById('f-name').value;
+            let age = document.getElementById('f-age').value;
+            let city = document.getElementById('f-city').value;
+            let bio = document.getElementById('f-bio').value;
+            let photo = tempPhotoBase64 || "https://images.unsplash.com/photo-1534528741775-53994a69daeb";
+
+            if (!name || !age || !city) {
+                tg.showAlert('Заполни основные поля!');
+                return;
+            }
+
+            myProfile = {name, age, city, bio, photo};
+            localStorage.setItem('antidate_my_profile', JSON.stringify(myProfile));
+            
+            profiles.unshift(myProfile);
+            localStorage.setItem('antidate_profiles', JSON.stringify(profiles));
+
+            tg.showAlert('✨ Анкета успешно создана!');
+            renderProfileScreen();
+        }
+
+        function deleteMyProfile() {
+            myProfile = null;
+            tempPhotoBase64 = "";
+            localStorage.removeItem('antidate_my_profile');
+            tg.showAlert('🗑 Анкета удалена');
+            renderProfileScreen();
         }
 
         if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
             document.getElementById('user-location').innerText = `@${tg.initDataUnsafe.user.username || tg.initDataUnsafe.user.first_name}`;
         }
+
+        renderCards();
     </script>
 </body>
 </html>
